@@ -39,8 +39,8 @@ Update this section as work lands.
 - [ ] Day 6: work queue started
 - [ ] Day 7: thumbnailer finished, README written, repo pushed
 
-As of 28 Dec 2026: nothing is built. This folder is a local git repo with no
-remote yet.
+As of 28 Dec 2026: nothing is built. The repo is on GitHub as
+`Yakshith15/distrisys` (private).
 
 ## Plan
 
