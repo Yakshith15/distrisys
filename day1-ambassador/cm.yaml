@@ -8,7 +8,6 @@ data:
 
     http {
         upstream backend {
-            ip_hash;
             server web weight=9;
             server experiment;
         }
