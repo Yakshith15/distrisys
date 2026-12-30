@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: web
+  name: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - image: hashicorp/http-echo
+        name: http-echo
+        args:
+        - "-text=v1"
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: experiment
+  name: experiment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: experiment
+  template:
+    metadata:
+      labels:
+        app: experiment
+    spec:
+      containers:
+      - image: hashicorp/http-echo
+        name: http-echo
+        args:
+        - "-text=v2"
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: web
+  name: web
+spec:
+  ports:
+  - name: web
+    port: 80
+    protocol: TCP
+    targetPort: 5678
+  selector:
+    app: web
+  type: ClusterIP
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: experiment
+  name: experiment
+spec:
+  ports:
+  - name: experiment
+    port: 80
+    protocol: TCP
+    targetPort: 5678
+  selector:
+    app: experiment
+  type: ClusterIP

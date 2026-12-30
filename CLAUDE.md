@@ -13,7 +13,7 @@ To read a chapter: `pdftotext -layout -f <first> -l <last> <pdf> -`
 - Holds the CKAD and is very comfortable with Kubernetes. Skip the basics
   (pods, Services, Deployments, probes) and don't explain YAML.
 - Asked for practicals alongside the reading.
-- Has not chosen a language. Go and Python are both installed; ask on day 2.
+- Chose Go for the builds (29 Dec 2026).
 
 Suggested default, not something they asked for: this is for learning, so give
 hints and review their code before writing full solutions, unless they ask for
