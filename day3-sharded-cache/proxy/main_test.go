@@ -21,7 +21,7 @@ func TestForwardsToTheShardTheRingPicks(t *testing.T) {
 		defer s.Close()
 		ring.Add(strings.TrimPrefix(s.URL, "http://"))
 	}
-	proxy := &Proxy{ring: ring}
+	proxy := &Proxy{picker: ring}
 
 	used := map[string]bool{}
 	for i := range 100 {
@@ -50,7 +50,7 @@ func TestPassesOn404(t *testing.T) {
 	ring.Add(strings.TrimPrefix(s.URL, "http://"))
 
 	w := httptest.NewRecorder()
-	(&Proxy{ring: ring}).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/user:99", nil))
+	(&Proxy{picker: ring}).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/user:99", nil))
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("got status %d, want 404", w.Code)
 	}
@@ -58,8 +58,21 @@ func TestPassesOn404(t *testing.T) {
 
 func TestNoShardsIs503(t *testing.T) {
 	w := httptest.NewRecorder()
-	(&Proxy{ring: hashring.New(10)}).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/user:5", nil))
+	(&Proxy{picker: hashring.New(10)}).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/user:5", nil))
 	if w.Code != http.StatusServiceUnavailable {
 		t.Fatalf("got status %d, want 503", w.Code)
+	}
+}
+
+func TestModPicker(t *testing.T) {
+	m := &modPicker{shards: []string{"a", "b", "c"}}
+	count := map[string]int{}
+	for i := range 9000 {
+		count[m.Get(fmt.Sprintf("/user:%d", i))]++
+	}
+	for _, s := range m.shards {
+		if count[s] < 2700 || count[s] > 3300 {
+			t.Errorf("shard %s has %d of 9000 keys, want about 3000", s, count[s])
+		}
 	}
 }
