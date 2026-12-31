@@ -10,10 +10,12 @@ import (
         "net/url"
         "strings"
         "sync"
+        "time"
 )
 
 type Root struct {
 	leaves []string
+	timeout time.Duration
 }
 
 type Result struct {
@@ -26,8 +28,9 @@ type Answer struct{
 	Missing []string `json:"missing"`
 }
 
-func askLeaf(leaf, query string) ([]string,error){
-	resp,err := http.Get(leaf+"/search?q="+url.QueryEscape(query))
+func (rt *Root) askLeaf(leaf, query string) ([]string,error){
+	client := http.Client{Timeout: rt.timeout}
+	resp,err := client.Get(leaf+"/search?q="+url.QueryEscape(query))
 	if err != nil{
 		return nil,err
 	}
@@ -51,7 +54,7 @@ func (rt *Root) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		var wg sync.WaitGroup
 		for i,leaf := range rt.leaves{
 			wg.Go(func (){
-				docs,err := askLeaf(leaf,query)
+				docs,err := rt.askLeaf(leaf,query)
 				results[i]= Result{docs: docs, err: err}
 			})
 		}
@@ -71,9 +74,10 @@ func (rt *Root) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func main() {
         port := flag.Int("port", 9100, "port to listen on")
         leaves := flag.String("leaves", "http://localhost:9101,http://localhost:9102,http://localhost:9103", "comma-separated leaf URLs")
+        timeout := flag.Duration("timeout", 0, "longest wait for each leaf, e.g. 200ms (0 = wait forever)")
         flag.Parse()
 
-        root := &Root{leaves: strings.Split(*leaves, ",")}
+        root := &Root{leaves: strings.Split(*leaves, ","), timeout: *timeout}
         addr := fmt.Sprintf("localhost:%d", *port)
         log.Printf("root listening on %s, leaves %v", addr, root.leaves)
         log.Fatal(http.ListenAndServe(addr, root))

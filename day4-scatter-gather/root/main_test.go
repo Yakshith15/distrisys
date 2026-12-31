@@ -96,3 +96,22 @@ func TestMissingWordIsRejected(t *testing.T) {
 		t.Errorf("status %d, want 400", w.Code)
 	}
 }
+
+func TestSlowLeafIsLeftOutAfterTheTimeout(t *testing.T) {
+	slow := fakeLeaf(t, time.Second, 200, `["doc22"]`)
+	rt := &Root{
+		leaves:  []string{fakeLeaf(t, 0, 200, `["doc1"]`), slow},
+		timeout: 100 * time.Millisecond,
+	}
+	start := time.Now()
+	w := search(rt, "/search?q=cat")
+	if took := time.Since(start); took > 500*time.Millisecond {
+		t.Errorf("took %s, want about 100ms", took)
+	}
+	checkBody(t, w, fmt.Sprintf(`{"docs":["doc1"],"missing":[%q]}`, slow))
+}
+
+func TestZeroTimeoutWaitsForTheSlowLeaf(t *testing.T) {
+	rt := &Root{leaves: []string{fakeLeaf(t, 300*time.Millisecond, 200, `["doc22"]`)}}
+	checkBody(t, search(rt, "/search?q=cat"), `{"docs":["doc22"],"missing":[]}`)
+}
