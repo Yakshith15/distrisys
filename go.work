@@ -3,4 +3,5 @@ go 1.25.5
 use (
 	./day2-hash-ring
 	./day3-sharded-cache
+	./day4-scatter-gather
 )
